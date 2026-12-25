@@ -1280,4 +1280,11 @@ function seedFetch(){fetch("seed.json").then(r=>{if(!r.ok)throw new Error(r.stat
 if(SEEDING)idbBoot();
 render();setTimeout(()=>{if(!srv())toast("فعّل السيرفر من المزيد ← السيرفر والمزامنة");else{const l=+localStorage.getItem("wl_srv_chk")||0;if(Date.now()-l>1800000){localStorage.setItem("wl_srv_chk",Date.now());srvFetch("/tmdb/configuration").catch(()=>{})}}},1500);if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 
+
+/* ── استرجاع تلقائي + رابط دخول سريع ── */
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+try{const m=location.hash.match(/^#k=(.+)$/);if(m){const c=JSON.parse(decodeURIComponent(escape(atob(m[1]))));if(c.u&&c.t){put("wl_srv",{url:c.u,token:c.t});localStorage.setItem("wl_srv_on","1")}history.replaceState(null,"",location.pathname+location.search)}}catch(e){}
+setTimeout(async()=>{if(!SEEDING||!srv())return;try{const r=await srvFetch("/data");if(!r.ok)return;const rec=await r.json();if(!rec||!Array.isArray(rec.items)||!rec.items.length)return;SEEDING=false;const c=window.confirm;window.confirm=()=>true;try{await cloudPull()}finally{window.confirm=c}if(!items.length)SEEDING=true}catch(e){}},2800);
+const _sheet=sheet;sheet=function(h){if(h.includes('data-x="sv_save"'))h+='<button class="chip" type="button" style="margin-top:12px" data-x="sv_link">🔗 انسخ رابط الدخول السريع</button><p class="sub">افتح الرابط بأي متصفح أو جهاز جديد، يربط السيرفر ويسترجع أعمالك تلقائياً. احفظه بمكان خاص لأنه يحتوي كلمة السر.</p>';return _sheet(h)};
+Object.assign(X,{sv_link:async()=>{const s=srv();if(!s)return toast("احفظ السيرفر أول");const u=location.origin+location.pathname+"#k="+btoa(unescape(encodeURIComponent(JSON.stringify({u:s.url,t:s.token}))));try{await navigator.clipboard.writeText(u);toast("تم نسخ الرابط")}catch(e){prompt("انسخ الرابط",u)}}});
 </script></body></html>
